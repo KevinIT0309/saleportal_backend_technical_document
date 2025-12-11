@@ -1,0 +1,37 @@
+# This configuration is intended for development purpose, it's **your** responsibility to harden it for production
+version: '3.3'
+services:
+  saleportal-backend:
+    image: registry.gitlab.com/ais-io/saleportal/saleportal_backend:IMG_TAG
+    volumes:
+      - /data/ENV_FOLDER/files/upload:/files/upload/
+      - /data/ENV_FOLDER/files/materials:/files/materials/
+      - /data/ENV_FOLDER/files/sap-materials/:/files/sap-materials/
+      - /data/ENV_FOLDER/files/logs:/logs/
+    environment:
+      - _JAVA_OPTIONS=-Xmx512m -Xms256m
+      - SPRING_PROFILES_ACTIVE=ACTIVE_PROFILE,api-docs
+      # DB service is exposed under its name (saleportal-postgresql). Use that name instead of localhost
+      - SPRING_DATASOURCE_URL=<value>
+      - SPRING_LIQUIBASE_URL=<value>
+      - JHIPSTER_SLEEP=0 # gives time for other services to boot before the application
+    # If you want to expose these ports outside your dev PC,
+    # remove the "127.0.0.1:" prefix
+    ports:
+      - HOST_PORT_APP:<app_port>
+    depends_on:
+      - saleportal-postgresql
+    restart: always
+  saleportal-postgresql:
+    image: postgres:13.4
+    volumes:
+      - /data/ENV_FOLDER/data:/var/lib/postgresql/data/
+    environment:
+      - POSTGRES_USER=<username>
+      - POSTGRES_PASSWORD=<password>
+      - POSTGRES_HOST_AUTH_METHOD=trust
+    # If you want to expose these ports outside your dev PC,
+    # remove the "127.0.0.1:" prefix
+    ports:
+      - HOST_PORT_DB:<host_port>
+    restart: always

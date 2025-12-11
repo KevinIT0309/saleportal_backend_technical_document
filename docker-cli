@@ -1,0 +1,32 @@
+#!/bin/bash
+
+arg1=$1
+arg2=$2
+
+if [[ $arg1 = "build" ]];
+then
+  if [[ $arg2 = "test" ]];
+  then
+    echo "Docker build with test"
+    ./mvnw compile -Pprod verify jib:build
+  else
+    echo "Docker build without test"
+    ./mvnw compile -Pprod -DskipTests verify jib:build
+  fi
+elif [[ $arg1 = "package" ]];
+then
+  if [[ $arg2 = "test" ]];
+  then
+    echo "Docker package with test"
+    ./mvnw package -Pprod verify jib:dockerBuild
+  else
+    echo "Docker package without test"
+    ./mvnw package -Pprod -DskipTests verify jib:dockerBuild
+  fi
+elif [[ $arg1 = "run" ]];
+then
+  docker-compose -f src/main/docker/app.yml up
+  exit 0
+else
+  exit 1
+fi

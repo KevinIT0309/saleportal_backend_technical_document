@@ -1,0 +1,67 @@
+spring:
+
+  banner:
+    location: classpath:banner.txt
+
+#  logging:
+#    config: /logback.xml
+  process:
+    app:
+      title: Sale Portal Backend
+      version: 1.0.0
+  schema-name: SalePortal_local
+  device-name: DEVICE_assetManagement
+  env-name   : local
+
+  datasource:
+    platform: postgres
+    url: jdbc:postgresql://localhost:5432/SalePortal
+    username: admin
+    password: admin
+    driverClassName: org.postgresql.Driver
+    connectionProperties.useUnicode: true
+    connectionProperties.characterEncoding: utf-8
+    sqlScriptEncoding: UTF-8
+    initialization-mode: always
+#    data: classpath:initdata/import.sql
+
+  # nthoang: Modify this configuration depending on your local database setup
+  # nthoang: THIS one overrides the default configuration.
+  flyway:
+    baseline-on-migrate: false
+#    baseline-version: 1
+
+  jpa:
+    database: POSTGRESQL
+    show-sql: true
+#    generate-ddl: true
+    hibernate:
+      dialect: org.hibernate.dialect.PostgreSQLDialect
+      ddl-auto: none # Hibernate ddl auto { create, create-drop, validate, update, none }
+    properties:
+      hibernate.check_nullability: true
+
+sap:
+  url: <sap_url>
+
+saleportal:
+  file:
+    #  storage-dir: /home/files/
+    download-url: http://localhost:8080/api/v1/file:download?downloadId=%s
+    upload-dir: files/upload/
+    materials-dir: files/materials/
+  material:
+    img-url: http://localhost:8080/api/v1/material:download?materialNumber=%s
+    default-img-path: public/default-material.png
+
+# ----
+logging:
+  level.org.hibernate: ERROR
+  level.com.ais.saleportal: DEBUG
+#  level.org.hibernate.SQL: ERROR
+#  level.org.hibernate.type: TRACE
+
+# ===================== Jwt Spring Security ===================== #
+sale_portal.app.jwtSecret: <secret>
+sale_portal.app.jwtExpiration: 86400000
+

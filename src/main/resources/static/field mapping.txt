@@ -1,0 +1,36 @@
+---- Material Limit -----
+Material : MATNR
+Material description : MAKTX
+Plant : WERKS
+Name 1 : NAME1	
+Storage location : LGORT
+Descr. of Storage Loc. : LGOBE
+Material type : MTART
+Material Group : MATKL
+Unrestricted : LABST
+Base Unit of Measure : MEINS
+Unrestricted : /CWM/LABST
+Parallel UoM : /CWM/MEINS
+Unrestricted (Bo) : ZLABST
+
+---- Customer Credit Limit -----
+Customer number:
+Customer name: Descrip
+Credit Segment: CreditSgmnt
+Icon: Icon
+Credit Limit: CreditLimit
+Currency: Currency
+Credit Exposure: Amount
+Utilization%: CreditLimitUsed
+Exposure amount: CreditLimitUsedw
+Risk Class: RiskClass
+Credit Horizon Date: HorizonDate
+
+---- Customer Debt -----
+Tong_No : Opsum
+Trong_Thoi_Han_Thanh_Toan: Rast1
+Less_30 : Rast2
+Less_60 : Rast3
+Less_90 : Rast4
+Less_180 : Rast5
+More_180 : Rast6

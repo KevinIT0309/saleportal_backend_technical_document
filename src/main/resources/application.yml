@@ -1,0 +1,40 @@
+---
+#spring.profiles: dev
+#spring.profiles.include: common, dev
+---
+#spring.profiles: prod
+#spring.profiles.include: common, prod
+---
+spring:
+  profiles:
+    active: local
+
+  task:
+    scheduling:
+      pool:
+        size: 5
+  # nthoang: DO NOT change this, migration configuration on all environment now set to baseline 0 (The initial database
+  # schema before incorporating Flyway into the project)
+  flyway:
+    baseline-on-migrate: true
+    baseline-version: 0
+
+---
+spring:
+  servlet:
+    multipart:
+      enabled: true
+      file-size-threshold: 2KB
+      max-file-size: 50MB
+      max-request-size: 50MB
+
+#file:
+#  storage-dir: src/main/resources/public/files/
+#  upload-dir: /files/upload/
+file:
+#  storage-dir: /home/files/
+  upload-dir: /files/upload/
+
+#---
+#server:
+#  port: 8090

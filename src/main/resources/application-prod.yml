@@ -1,0 +1,63 @@
+# Spring Section -------------------------
+spring:
+
+  banner:
+    location: classpath:banner.txt
+  process:
+    app:
+      title: Sale Portal Backend
+      version: 1.0.0
+  schema-name: SalePortal_prod
+#  device-name: DEVICE_assetManagement
+  env-name: prod
+
+  datasource:
+    platform: postgres
+    driverClassName: org.postgresql.Driver
+    connectionProperties.useUnicode: true
+    connectionProperties.characterEncoding: utf-8
+    sqlScriptEncoding: UTF-8
+    initialization-mode: always
+#    data: classpath:initdata/import.sql
+
+  jpa:
+    database: POSTGRESQL
+#    show-sql: true
+    hibernate:
+      dialect: org.hibernate.dialect.PostgreSQLDialect
+      ddl-auto: update # Hibernate ddl auto { create, create-drop, validate, update, none }
+    properties:
+      hibernate.check_nullability: true
+
+  servlet:
+    multipart:
+      enabled: true
+      file-size-threshold: 2KB
+      max-file-size: 50MB
+      max-request-size: 50MB
+
+
+# SAP Section -------------------------
+sap:
+  url: <url>
+  url1: <url1>
+  client: <client
+  auth:
+    username: <username>
+    password: <password>
+
+# Sale Portal Section -------------------------
+saleportal:
+  file:
+    upload-dir: /files/upload/
+    download-url: https://prod-backend.anlapphat.com/api/v1/file:download?downloadId=%s
+    materials-dir: /files/materials/
+    sap-materials-dir: /files/sap-materials/
+  material:
+    img-url: https://prod-backend.anlapphat.com/api/v1/material:download?materialNumber=%s
+    default-img-path: public/default-material.png
+
+
+# JWT Security Section -------------------------
+sale_portal.app.jwtSecret: <secret>
+sale_portal.app.jwtExpiration: 86400000

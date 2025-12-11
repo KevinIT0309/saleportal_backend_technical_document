@@ -1,0 +1,16 @@
+package com.ais.saleportal.domain.enumeration;
+
+public enum ResourceType {
+   PROMOTION_CONTENT,
+   PROMOTION_THUMBNAIL,
+   USER_AVATAR,
+   PRICING_CONTENT,
+   MATERIAL_IMAGE,
+   CATEGORY_CONTENT,
+   CATEGORY_THUMBNAIL,
+   ATTACHMENT,
+   NEWS_CONTENT,
+   NEWS_THUMBNAIL,
+   TICKET_THUMBNAIL,
+   PRODUCT_IMAGE,
+}

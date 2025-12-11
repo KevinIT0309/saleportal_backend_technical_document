@@ -1,0 +1,153 @@
+image: docker:latest
+
+variables:
+  DOCKER_DRIVER: overlay2
+  DOCKER_TLS_CERTDIR: ""
+  APP_VERSION: "0.0.1"
+  TAG_DOCKER: ${CI_REGISTRY_IMAGE}:${CI_COMMIT_REF_NAME}_${CI_COMMIT_SHORT_SHA}
+#  TAG_DOCKER: "${TAG_DOCKER_OVERRIDE:-${CI_REGISTRY_IMAGE}:${CI_COMMIT_REF_NAME}_${CI_COMMIT_SHORT_SHA}}"   # 👈 Get TAG_DOCKER_OVERRIDE if have value
+services:
+  - docker:20.10.7-dind
+
+stages:
+  - image # build Docker image
+  - deploy_develop # deploy to dev system
+  - deploy_qas # deploy to qas system
+  - deploy_prod # deploy to prd system
+  - deploy_nginx # deploy nginx reverse proxy
+build_image:
+  image: eclipse-temurin:17-jdk-focal
+  stage: image
+  only:
+    - develop
+    - qas
+    - master
+    - /^feature\/.*/
+  script:
+    - mkdir -p .m2/repository # ✅ Add this line to avoid warning
+    - ./mvnw compile -Pprod -DskipTests jib:build -Djib.to.auth.username=${CI_REGISTRY_USER} -Djib.to.auth.password=${CI_REGISTRY_PASSWORD} -Djib.to.image=${TAG_DOCKER}
+  # Cache the build directory for deployment
+  # cache:
+  #   paths:
+  #     - ./.m2/repository
+
+
+
+
+# Deploy to DEV environment ----------------------
+deploy to develop environment:
+  stage: deploy_develop
+  image: alpine
+  only:
+    - develop
+  before_script:
+    - apk add openssh-client
+    - eval $(ssh-agent -s)
+    - echo "$SSH_PRIVATE_KEY" | tr -d '\r' | ssh-add -
+    - mkdir -p ~/.ssh
+    - chmod 700 ~/.ssh
+  script:
+    #export DEPLOY_TAG="${TAG_DOCKER##*:}"
+    - export DEPLOY_TAG="${TAG_DOCKER_OVERRIDE:-${CI_REGISTRY_IMAGE}:${CI_COMMIT_REF_NAME}_${CI_COMMIT_SHORT_SHA}}"
+    - export FINAL_DEPLOY_TAG="${DEPLOY_TAG##*:}"
+    - echo "🧪FINAL_DEPLOY_TAG = ${FINAL_DEPLOY_TAG}"
+    # ✨ Show information for debug
+    - echo "🌍 CI_COMMIT_REF_NAME = ${CI_COMMIT_REF_NAME}"
+    - echo "🧾 CI_COMMIT_SHORT_SHA = ${CI_COMMIT_SHORT_SHA}"
+
+    # ✅ Replace IMG_TAG by DEPLOY_TAG (it's mean feature branch)
+    - sed -i "s/IMG_TAG/${FINAL_DEPLOY_TAG}/g" src/main/docker/docker-compose.yml
+    - sed -i "s/HOST_PORT_APP/${HOST_PORT_APP}/g" src/main/docker/docker-compose.yml
+    - sed -i "s/HOST_PORT_DB/${HOST_PORT_DB}/g" src/main/docker/docker-compose.yml
+    - sed -i "s/ENV_FOLDER/${ENV_FOLDER}/g" src/main/docker/docker-compose.yml
+    - sed -i "s/ACTIVE_PROFILE/${ACTIVE_PROFILE}/g" src/main/docker/docker-compose.yml
+    - scp -o StrictHostKeyChecking=no -P 2202 src/main/docker/docker-compose.yml $SSH_USER@$DESTINATION_HOST:/data/SalePortal_dev
+    # ✅ SSH to server and run deployment steps
+    - ssh -o StrictHostKeyChecking=no $SSH_USER@$DESTINATION_HOST -p 2202 "
+      docker login -u $CI_REGISTRY_USER -p $CI_REGISTRY_PASSWORD $CI_REGISTRY;
+      cd /data/SalePortal_dev;
+      
+      echo '⬇️ Pulling latest image from registry...';
+      docker-compose pull;
+      
+      echo '🚀 Recreating containers with latest image...';
+      cat docker-compose.yml; docker-compose up -d;
+
+      ./wait-for-it.sh localhost:5432 --strict -- echo "✅ Postgres is running";
+      ./wait-for-it.sh localhost:8080 --strict -- echo "✅ Saleportal dev is running"
+      "
+  cache:
+    paths:
+      - ./.m2/repository
+  environment:
+    name: dev
+
+
+# Deploy to QAS environment ----------------------
+deploy to qas environment:
+  stage: deploy_qas
+  only:
+    - qas
+  before_script:
+    - apk add openssh-client
+    - eval $(ssh-agent -s)
+    - echo "$SSH_PRIVATE_KEY" | tr -d '\r' | ssh-add -
+    - mkdir -p ~/.ssh
+    - chmod 700 ~/.ssh
+  script:
+    - sed -i "s/IMG_TAG/${CI_COMMIT_REF_NAME}_${CI_COMMIT_SHORT_SHA}/g" src/main/docker/docker-compose.yml
+    - sed -i "s/HOST_PORT_APP/${HOST_PORT_APP}/g" src/main/docker/docker-compose.yml
+    - sed -i "s/HOST_PORT_DB/${HOST_PORT_DB}/g" src/main/docker/docker-compose.yml
+    - sed -i "s/ENV_FOLDER/${ENV_FOLDER}/g" src/main/docker/docker-compose.yml
+    - sed -i "s/ACTIVE_PROFILE/${ACTIVE_PROFILE}/g" src/main/docker/docker-compose.yml
+    - scp -o StrictHostKeyChecking=no -P 2202 src/main/docker/docker-compose.yml $SSH_USER@$DESTINATION_HOST:/data/SalePortal_qas
+    - ssh -o StrictHostKeyChecking=no $SSH_USER@$DESTINATION_HOST -p 2202 "docker login -u $CI_REGISTRY_USER -p $CI_REGISTRY_PASSWORD $CI_REGISTRY; cd /data/SalePortal_qas; cat docker-compose.yml; docker-compose up -d; ./wait-for-it.sh localhost:5432 --strict -- echo "Postgres is running"; ./wait-for-it.sh localhost:8080 --strict -- echo "Saleportal is running""
+  environment:
+    name: qas
+
+# Deploy to PRD environment ----------------------
+deploy to prod environment:
+  stage: deploy_prod
+  only:
+    - master
+  before_script:
+    - apk add openssh-client
+    - eval $(ssh-agent -s)
+    - echo "$SSH_PRIVATE_KEY" | tr -d '\r' | ssh-add -
+    - mkdir -p ~/.ssh
+    - chmod 700 ~/.ssh
+  script:
+    - sed -i "s/IMG_TAG/${CI_COMMIT_REF_NAME}_${CI_COMMIT_SHORT_SHA}/g" src/main/docker/docker-compose.yml
+    - sed -i "s/HOST_PORT_APP/${HOST_PORT_APP}/g" src/main/docker/docker-compose.yml
+    - sed -i "s/HOST_PORT_DB/${HOST_PORT_DB}/g" src/main/docker/docker-compose.yml
+    - sed -i "s/ENV_FOLDER/${ENV_FOLDER}/g" src/main/docker/docker-compose.yml
+    - sed -i "s/ACTIVE_PROFILE/${ACTIVE_PROFILE}/g" src/main/docker/docker-compose.yml
+    - scp -o StrictHostKeyChecking=no -P $SSH_PORT src/main/docker/docker-compose.yml $SSH_USER@$DESTINATION_HOST:/data/SalePortal_prod
+    - scp -o StrictHostKeyChecking=no -P $SSH_PORT wait-for-it.sh $SSH_USER@$DESTINATION_HOST:/data/SalePortal_prod
+    - ssh -o StrictHostKeyChecking=no $SSH_USER@$DESTINATION_HOST -p $SSH_PORT "docker login -u $CI_REGISTRY_USER -p $CI_REGISTRY_PASSWORD $CI_REGISTRY; cd /data/SalePortal_prod; cat docker-compose.yml; docker-compose up -d; ./wait-for-it.sh localhost:5432 --strict -- echo "Postgres is running"; ./wait-for-it.sh localhost:8080 --timeout=60 --strict -- echo "Saleportal is running""
+  environment:
+    name: prod
+
+# Deploy to nginx reverse proxy ----------------------
+deploy nginx reverse proxy:
+  stage: deploy_nginx
+  only:
+    - nginx-master
+  when: manual
+  before_script:
+    - apk add openssh-client
+    - eval $(ssh-agent -s)
+    - echo "$SSH_PRIVATE_KEY" | tr -d '\r' | ssh-add -
+    - mkdir -p ~/.ssh
+    - chmod 700 ~/.ssh
+  script:
+    - cp $Private_key_ssl nginx-proxy/ssl/Private.key
+    - cp $Cert_ssl nginx-proxy/ssl/anlapphat-ca.crt
+    - cd nginx-proxy && docker build  -t registry.gitlab.com/ais-io/saleportal/saleportal_backend:nginx_${CI_COMMIT_SHORT_SHA} .
+    - docker login -u $CI_REGISTRY_USER -p $CI_REGISTRY_PASSWORD $CI_REGISTRY
+    - docker push registry.gitlab.com/ais-io/saleportal/saleportal_backend:nginx_${CI_COMMIT_SHORT_SHA}
+    - sed -i "s/IMG_TAG/${CI_COMMIT_SHORT_SHA}/g" docker-compose.yml
+    - scp -o StrictHostKeyChecking=no -P $SSH_PORT docker-compose.yml $SSH_USER@$DESTINATION_HOST:/home/adminportal/nginx-proxy
+    - ssh -o StrictHostKeyChecking=no $SSH_USER@$DESTINATION_HOST -p $SSH_PORT "docker login -u $CI_REGISTRY_USER -p $CI_REGISTRY_PASSWORD $CI_REGISTRY; cd /home/adminportal/nginx-proxy; cat docker-compose.yml; docker-compose up -d"
+  environment:
+    name: proxy
